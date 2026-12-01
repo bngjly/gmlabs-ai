@@ -19,9 +19,10 @@ const dialog = document.createElement("dialog");
 dialog.className = "wallet-dialog";
 dialog.setAttribute("aria-labelledby","wallet-dialog-title");
 dialog.innerHTML = `<button class="wallet-close" aria-label="关闭钱包连接">×</button>
+  <div class="wallet-brand"><img src="/logo.svg" alt="">GM Labs</div>
   <h2 id="wallet-dialog-title">连接钱包</h2>
   <div class="wallet-choices"></div>
-  <details class="wallet-more" hidden><summary>其他已检测到的钱包</summary><div></div></details>
+  <details class="wallet-more" hidden><summary><span class="wallet-option-icon" aria-hidden="true">▣</span><span>更多连接方式</span><span class="wallet-more-chevron" aria-hidden="true">›</span></summary><div></div></details>
   <p class="wallet-message" role="status"></p>
   <button class="wallet-copy" hidden>复制当前网址</button>
   <div class="wallet-manage" hidden>
@@ -101,7 +102,7 @@ function renderChoices() {
   if (okx) choices.append(walletChoice(okx,"浏览器扩展","连接"));
   qrChoice = walletChoice({key:"walletconnect",name:"WalletConnect"}, "手机钱包","");
   updateQrChoice();
-  choices.append(qrChoice);
+  moreChoices.append(qrChoice);
   for (const wallet of wallets.values()) {
     if (wallet.key !== "metamask" && wallet.key !== "okx") {
       moreChoices.append(walletChoice(wallet,"浏览器扩展","连接"));
@@ -130,6 +131,15 @@ function walletChoice(wallet, detail, action, install = false) {
   }
   const label = document.createElement("span");
   label.className = "wallet-option-label";
+  const icon = document.createElement(wallet.key === "metamask" ? "img" : "span");
+  icon.className = "wallet-option-icon";
+  icon.setAttribute("aria-hidden","true");
+  if (wallet.key === "metamask") {
+    icon.src = "/wealth-assets/metamask.png";
+    icon.alt = "";
+  } else {
+    icon.textContent = wallet.key === "walletconnect" ? "QR" : wallet.name.slice(0,2);
+  }
   const name = document.createElement("strong");
   name.textContent = wallet.name;
   const hint = document.createElement("small");
@@ -138,7 +148,7 @@ function walletChoice(wallet, detail, action, install = false) {
   const cta = document.createElement("span");
   cta.className = "wallet-option-action";
   cta.textContent = action;
-  choice.append(label,cta);
+  choice.append(icon,label,cta);
   return choice;
 }
 
@@ -252,6 +262,7 @@ export async function connectWallet() {
   pending = {promise,resolve,reject};
   manage.hidden = true;
   choices.hidden = false;
+  more.open = false;
   title.textContent = "连接钱包";
   message.textContent = "";
   discover();

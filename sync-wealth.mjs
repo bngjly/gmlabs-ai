@@ -3,7 +3,7 @@ const source = new URL("../grid-studio/", import.meta.url);
 const target = new URL("./", import.meta.url);
 await Promise.all(["wealth-assets/", "lib/wealth/public/"].map(dir => mkdir(new URL(dir,target), {recursive:true})));
 for (const name of await readdir(new URL("public/",source))) {
-  if (!/\.(mjs|css)$/.test(name)) continue;
+  if (!/\.(mjs|css)$/.test(name) && name !== "metamask.png") continue;
   await copyFile(new URL("public/" + name,source),new URL("wealth-assets/" + name,target));
 }
 for (const name of ["stock-research.mjs","v3.mjs","lp-wallet.mjs","single-usdc.mjs","ranking.mjs","crypto-pools.mjs","public/finance.mjs"]) {
