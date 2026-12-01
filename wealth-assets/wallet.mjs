@@ -2,6 +2,9 @@ let current;
 let active;
 let pending;
 let scanner;
+let qrConfig;
+let qrAvailable;
+let qrChoice;
 let busy = false;
 const wallets = new Map();
 const disconnectedKey = "gm-labs:wallet-disconnected";
@@ -14,9 +17,12 @@ export const connectedAccount = () => active;
 
 const dialog = document.createElement("dialog");
 dialog.className = "wallet-dialog";
+dialog.setAttribute("aria-labelledby","wallet-dialog-title");
 dialog.innerHTML = `<button class="wallet-close" aria-label="关闭钱包连接">×</button>
-  <h2>连接钱包</h2><p role="status"></p>
-  <div class="wallet-choices toolbar"></div>
+  <h2 id="wallet-dialog-title">连接钱包</h2>
+  <div class="wallet-choices"></div>
+  <details class="wallet-more" hidden><summary>其他已检测到的钱包</summary><div></div></details>
+  <p class="wallet-message" role="status"></p>
   <button class="wallet-copy" hidden>复制当前网址</button>
   <div class="wallet-manage" hidden>
     <div>当前地址</div><code></code>
@@ -27,6 +33,8 @@ document.body.append(dialog);
 const title = dialog.querySelector("h2");
 const message = dialog.querySelector('[role="status"]');
 const choices = dialog.querySelector(".wallet-choices");
+const more = dialog.querySelector(".wallet-more");
+const moreChoices = more.querySelector("div");
 const manage = dialog.querySelector(".wallet-manage");
 const copy = dialog.querySelector(".wallet-copy");
 
@@ -83,14 +91,66 @@ function discover() {
 
 function renderChoices() {
   choices.replaceChildren();
-  for (const wallet of [...wallets.values(), {key:"walletconnect",name:"WalletConnect 扫码"}]) {
-    const choice = document.createElement("button");
-    choice.textContent = wallet.name;
-    choice.onclick = () => selectWallet(wallet);
-    choices.append(choice);
+  moreChoices.replaceChildren();
+  const metamask = wallets.get("metamask");
+  const okx = wallets.get("okx");
+  const main = walletChoice(metamask ?? {key:"metamask",name:"MetaMask"}, "首选",
+    metamask ? "连接扩展" : "获取扩展 ↗", !metamask);
+  main.autofocus = true;
+  choices.append(main);
+  if (okx) choices.append(walletChoice(okx,"浏览器扩展","连接"));
+  qrChoice = walletChoice({key:"walletconnect",name:"WalletConnect"}, "手机钱包","");
+  updateQrChoice();
+  choices.append(qrChoice);
+  for (const wallet of wallets.values()) {
+    if (wallet.key !== "metamask" && wallet.key !== "okx") {
+      moreChoices.append(walletChoice(wallet,"浏览器扩展","连接"));
+    }
   }
+  more.hidden = !moreChoices.children.length;
   copy.hidden = wallets.size > 0;
-  if (!busy && !wallets.size) message.textContent = "未检测到浏览器钱包扩展。可扫码，或在已安装钱包扩展的浏览器中打开。";
+}
+
+function updateQrChoice() {
+  qrChoice.disabled = qrAvailable !== true;
+  qrChoice.lastElementChild.textContent =
+    qrAvailable === undefined ? "检测中" : qrAvailable ? "扫码连接" : "暂不可用";
+}
+
+function walletChoice(wallet, detail, action, install = false) {
+  const choice = document.createElement(install ? "a" : "button");
+  choice.className = `wallet-option wallet-option-${["metamask","okx","walletconnect"].includes(wallet.key) ? wallet.key : "extension"}`;
+  if (install) {
+    choice.href = "https://metamask.com/download";
+    choice.target = "_blank";
+    choice.rel = "noopener noreferrer";
+  } else {
+    choice.type = "button";
+    choice.onclick = () => selectWallet(wallet);
+  }
+  const label = document.createElement("span");
+  label.className = "wallet-option-label";
+  const name = document.createElement("strong");
+  name.textContent = wallet.name;
+  const hint = document.createElement("small");
+  hint.textContent = detail;
+  label.append(name,hint);
+  const cta = document.createElement("span");
+  cta.className = "wallet-option-action";
+  cta.textContent = action;
+  choice.append(label,cta);
+  return choice;
+}
+
+function loadQrConfig() {
+  qrConfig ??= fetch("/api/wealth?operation=wallet-config").then(async response => {
+    if (!response.ok) throw Error("暂时无法读取 WalletConnect 配置。");
+    return (await response.json()).projectId;
+  }).catch(error => {
+    qrConfig = undefined;
+    throw error;
+  });
+  return qrConfig;
 }
 
 function scanWallet() {
@@ -102,9 +162,7 @@ function scanWallet() {
 }
 
 async function loadScanner() {
-  const response = await fetch("/api/wealth?operation=wallet-config");
-  if (!response.ok) throw Error("暂时无法读取 WalletConnect 配置。");
-  const {projectId} = await response.json();
+  const projectId = await loadQrConfig();
   if (!projectId) throw Error("本站尚未配置 WalletConnect，扫码暂不可用。");
   const {EthereumProvider} = await import("./walletconnect-sdk.mjs");
   const provider = await EthereumProvider.init({
@@ -171,7 +229,11 @@ window.addEventListener("eip6963:announceProvider", event => {
   if (pending && !busy) renderChoices();
   restoreWallet().catch(()=>{});
 });
-function initialize() { discover(); restoreWallet().catch(()=>{}); }
+function initialize() {
+  discover();
+  if (pending && !busy) renderChoices();
+  restoreWallet().catch(()=>{});
+}
 window.addEventListener("ethereum#initialized",initialize,{once:true});
 initialize();
 
@@ -195,6 +257,10 @@ export async function connectWallet() {
   discover();
   renderChoices();
   if (!dialog.open) dialog.showModal();
+  const opened = pending;
+  loadQrConfig().then(id => { qrAvailable = !!id; }, () => { qrAvailable = false; }).then(() => {
+    if (pending === opened) updateQrChoice();
+  });
   return promise;
 }
 
@@ -231,6 +297,7 @@ button.onclick = () => {
   message.textContent = "";
   copy.hidden = true;
   choices.hidden = true;
+  more.hidden = true;
   manage.hidden = false;
   if (!dialog.open) dialog.showModal();
 };
