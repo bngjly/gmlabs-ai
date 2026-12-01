@@ -430,6 +430,7 @@ img.kol-avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; 
     <div class="tab active" onclick="goto('home')" data-i18n="nav.home">首页</div>
     <div class="tab" onclick="goto('graph')" data-i18n="nav.graph">图谱</div>
     <div class="tab" onclick="goto('market')" data-i18n="nav.market">选股</div>
+    <a class="tab" href="/wealth" data-i18n="nav.wealth">股票理财</a>
     <div class="tab" onclick="goto('kol')" data-i18n="nav.kol">KOL 观点</div>
     <div class="tab" onclick="goto('profile')" data-i18n="nav.profile">研究笔记</div>
   </div>
@@ -874,9 +875,7 @@ function goto(page) {
     target.classList.add('active');
     target.style.display = 'block';
   }
-  const tabMap = { home:0, graph:1, market:2, kol:3, profile:4 };
-  const tabs = document.querySelectorAll('.nav .tab');
-  if (tabs[tabMap[page]]) tabs[tabMap[page]].classList.add('active');
+  document.querySelector(`.nav .tab[data-i18n="nav.${page}"]`)?.classList.add('active');
   window.scrollTo(0, 0);
   if (page === 'market') renderMarketPage();
   if (page === 'profile') renderProfile();

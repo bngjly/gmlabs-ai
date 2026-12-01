@@ -1,6 +1,9 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/wealth.mjs": { "includeFiles": "wealth-data/*.json" }
+  },
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" }
   ],

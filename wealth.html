@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GM Labs · 股票理财</title>
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/wealth-assets/style.css" />
+  </head>
+  <body>
+    <nav class="site-tabs" aria-label="站点功能">
+      <a href="/" class="site-brand"><img src="/logo.svg" alt=""> ChainGraph</a>
+      <a href="/#home">首页</a>
+      <a href="/#graph">图谱</a>
+      <a href="/#market">选股</a>
+      <a href="/wealth" aria-current="page">股票理财</a>
+      <a href="/#kol">KOL 观点</a>
+      <a href="/#profile">研究笔记</a>
+    </nav>
+    <aside>
+      <nav id="nav"></nav>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <h1 id="title">收益总览</h1>
+        </div>
+        <div class="header-actions">
+          <span id="clock"></span
+          ><button id="new" class="primary">＋ 新建策略</button>
+          <button id="walletConnect" class="primary">连接钱包</button>
+        </div>
+      </header>
+      <p id="walletStatus" role="status"></p>
+      <div id="notice" role="status"></div>
+      <section id="content"></section>
+    </main>
+    <dialog id="modal">
+      <form id="strategyForm">
+        <h2>保存策略配置</h2>
+        <p>保存为待执行档案，不会发送订单或链上交易。</p>
+        <label
+          >名称<input
+            name="name"
+            required
+            maxlength="80"
+            placeholder="例如 MU 长期区间" /></label
+        ><label
+          >标的<input name="ticker" required maxlength="30" placeholder="MU"
+        /></label>
+        <div class="actions">
+          <button type="button" id="cancel">取消</button
+          ><button class="primary">保存配置</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/wealth-assets/app.mjs"></script>
+  </body>
+</html>

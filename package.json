@@ -2,6 +2,7 @@
   "name": "gmlabs-ai",
   "private": true,
   "dependencies": {
-    "@vercel/og": "^0.6.3"
+    "@vercel/og": "^0.6.3",
+    "ethers": "^6.17.0"
   }
 }

@@ -57,3 +57,9 @@ Vercel 跳过 commit message 含 `[skip ci]` 的提交。
 
 ## 待办（本文档外的遗留问题）
 - `README.md` 编码损坏（乱码）且过时（部署命令仍写 `vercel --prod`、评分维度与 `scoring/score_companies.py` 不一致：实际为 G1 AI收入纯度 / G2 护城河 / G3 成长动能 / G4 盈利质量 / G5 估值合理性 / G6 生态卡位）——需重写。
+
+## 股票理财页面
+
+源实现位于同级 grid-studio。修改后在本站目录运行 `node sync-wealth.mjs`，更新 `wealth.html`、`wealth-assets/` 和 `lib/wealth/`。同域入口为 `/wealth`，服务端接口为 `/api/wealth`，仅提供股票池、区间分析、公开 LP NFT 及双资产建仓预览。关注名单按连接账户存储在浏览器。预览入口为本机 8789 端口的 /gmlabs/。
+
+股票池和主流币榜单由 GitHub Actions 每小时刷新，Vercel 接口读取 main 分支上的榜单快照。上游不可用时保留已有快照。单投 USDC 需要单独配置主网合约地址。
